@@ -82,6 +82,300 @@
   .loading { padding:48px; text-align:center; color:var(--muted); }
   footer { margin-top:20px; color:var(--muted); font-size:12px; }
   @media (max-width:640px) { .tile .v { font-size:22px; } .mapbox { max-height:420px; } }
+
+/* ==========================================
+   DIGIPLUS NOC DASHBOARD - UI REDESIGN
+   ========================================== */
+
+:root {
+    --bg: #f1f5fb;
+    --panel: #ffffff;
+    --primary: #2857c5;
+    --primary-light: #e8efff;
+    --text: #17243a;
+    --muted: #718096;
+    --border: #dce4ef;
+    --success: #16a477;
+    --danger: #e34b5b;
+    --warning: #e5a12b;
+    --purple: #9456c8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, "Segoe UI", Arial, sans-serif;
+    line-height: 1.5;
+}
+
+/* Main layout */
+
+.wrap {
+    max-width: 1550px;
+    margin: auto;
+    padding: 25px;
+}
+
+/* Header */
+
+header {
+    margin-bottom: 25px;
+}
+
+h1 {
+    font-size: 29px;
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    color: #172d50;
+}
+
+.sub {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+/* Dashboard panels */
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 15px;
+    padding: 20px;
+    margin-top: 20px;
+    box-shadow: 0 5px 20px rgba(30, 55, 90, 0.055);
+}
+
+.panel h2 {
+    font-size: 17px;
+    font-weight: 750;
+    color: #203858;
+    margin-bottom: 10px;
+}
+
+/* Summary cards */
+
+.tiles {
+    gap: 16px;
+}
+
+.tile {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 19px;
+    box-shadow: 0 4px 14px rgba(30, 55, 90, 0.05);
+    transition: transform .2s, box-shadow .2s;
+}
+
+.tile:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 22px rgba(30, 55, 90, 0.1);
+}
+
+.tile .k {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 750;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+}
+
+.tile .v {
+    color: var(--primary);
+    font-size: 29px;
+    font-weight: 800;
+    margin-top: 8px;
+}
+
+/* Tables */
+
+.tablewrap {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    max-height: 450px;
+}
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #edf3fc;
+    color: #314a6b;
+    font-size: 12px;
+    font-weight: 750;
+    padding: 12px;
+}
+
+td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #edf0f5;
+    font-size: 13px;
+}
+
+tbody tr:hover {
+    background: #f0f5ff;
+}
+
+/* Heatmap */
+
+.mapbox {
+    overflow: auto;
+    max-height: 650px;
+    background: white;
+    border: 1px solid #d4deec;
+    border-radius: 12px;
+    scrollbar-width: thin;
+    scrollbar-color: #9aacc6 #edf2f8;
+}
+
+.mapbox::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+}
+
+.mapbox::-webkit-scrollbar-thumb {
+    background: #9aacc6;
+    border-radius: 10px;
+}
+
+#axis {
+    height: 30px;
+}
+
+/* Heatmap legend */
+
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 13px;
+    background: #f4f7fc;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+}
+
+.legend i {
+    width: 13px;
+    height: 13px;
+    border-radius: 3px;
+}
+
+/* Controls */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 15px 0;
+}
+
+select,
+input,
+button {
+    font-family: inherit;
+}
+
+select,
+input {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    background: white;
+    color: var(--text);
+}
+
+select:focus,
+input:focus {
+    outline: 2px solid #a9c3ff;
+    border-color: var(--primary);
+}
+
+/* Sleeping cell cards */
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+.card {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 17px;
+    box-shadow: 0 4px 14px rgba(30, 55, 90, .05);
+}
+
+.card h3 {
+    color: #254a83;
+    font-size: 15px;
+    font-weight: 750;
+}
+
+.card:hover {
+    border-color: #a9c3ff;
+}
+
+/* Status labels */
+
+.pill {
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 750;
+}
+
+/* Tooltips */
+
+#tip {
+    background: #172d4b;
+    color: white;
+    padding: 10px 13px;
+    border-radius: 9px;
+    box-shadow: 0 5px 18px rgba(0,0,0,.2);
+    font-size: 12px;
+}
+
+/* Responsive layout */
+
+@media (max-width: 768px) {
+    .wrap {
+        padding: 12px;
+    }
+
+    h1 {
+        font-size: 23px;
+    }
+
+    .panel {
+        padding: 13px;
+    }
+
+    .tile .v {
+        font-size: 23px;
+    }
+
+    .mapbox {
+        max-height: 500px;
+    }
+
+    .toolbar {
+        align-items: stretch;
+    }
+}
+
 </style>
 </head>
 <body>
