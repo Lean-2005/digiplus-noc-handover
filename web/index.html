@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night shift handover</title>
+<style>
+  :root {
+    --bg:#f4f5f8; --panel:#ffffff; --ink:#151a23; --muted:#5b6475; --line:#e2e5eb;
+    --accent:#2a55d4; --bad:#d3322b; --plan:#7b8ab5; --warn:#e58a1b; --sleep:#b4308f;
+    --up:#9fd0b9; --partial:#e9d68a; --missing:#eceef2; --decom:#9aa1ad; --zero:#e6e9ef;
+    --seq0:#dbe6fb; --seq1:#c4d6f8; --seq2:#a9c2f4; --seq3:#8aaaee; --seq4:#6c92e6; --seq5:#4f79d9; --seq6:#3a62c2; --seq7:#2b4ea3; --seq8:#1f3b83;
+    --shadow:0 1px 2px rgba(20,26,40,.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg:#0f131a; --panel:#171c26; --ink:#e8ecf3; --muted:#9aa4b6; --line:#273041;
+      --accent:#7ea2ff; --bad:#ff6b62; --plan:#6d7ca8; --warn:#f0a040; --sleep:#e56cc4;
+      --up:#2f6f58; --partial:#8c7a2c; --missing:#1c2230; --decom:#4b5262; --zero:#202737;
+      --seq0:#1d2a4a; --seq1:#243662; --seq2:#2c447b; --seq3:#355394; --seq4:#4063ad; --seq5:#5176c6; --seq6:#6a8fe0; --seq7:#8aabf0; --seq8:#b3caff;
+      --shadow:none;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg:#0f131a; --panel:#171c26; --ink:#e8ecf3; --muted:#9aa4b6; --line:#273041;
+    --accent:#7ea2ff; --bad:#ff6b62; --plan:#6d7ca8; --warn:#f0a040; --sleep:#e56cc4;
+    --up:#2f6f58; --partial:#8c7a2c; --missing:#1c2230; --decom:#4b5262; --zero:#202737;
+    --seq0:#1d2a4a; --seq1:#243662; --seq2:#2c447b; --seq3:#355394; --seq4:#4063ad; --seq5:#5176c6; --seq6:#6a8fe0; --seq7:#8aabf0; --seq8:#b3caff;
+    --shadow:none;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  .wrap { max-width:1280px; margin:0 auto; padding:20px 16px 56px; }
+  header { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:8px 24px; margin-bottom:16px; }
+  h1 { font-size:22px; margin:0; letter-spacing:-.01em; }
+  .sub { color:var(--muted); font-size:13px; }
+  .ref { font:12px ui-monospace,Menlo,Consolas,monospace; color:var(--muted); border:1px solid var(--line); padding:2px 8px; border-radius:99px; background:var(--panel); }
+  h2 { font-size:15px; margin:0 0 2px; }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:16px; box-shadow:var(--shadow); margin-top:16px; }
+  .panel > .hint { color:var(--muted); font-size:13px; margin:0 0 12px; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+  .tile { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px 14px; box-shadow:var(--shadow); }
+  .tile .k { color:var(--muted); font-size:12px; }
+  .tile .v { font-size:26px; font-weight:650; letter-spacing:-.02em; margin:2px 0; font-variant-numeric:tabular-nums; }
+  .tile .d { color:var(--muted); font-size:12px; }
+  .tile.bad .v { color:var(--bad); } .tile.sleep .v { color:var(--sleep); }
+  .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+  .seg button { background:transparent; color:var(--muted); border:0; padding:5px 12px; font:inherit; cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background:var(--accent); color:#fff; }
+  .toolbar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-bottom:10px; }
+  .toolbar label { color:var(--muted); font-size:12px; margin-right:4px; }
+  select { font:inherit; background:var(--panel); color:var(--ink); border:1px solid var(--line); border-radius:8px; padding:4px 8px; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th, td { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; font-size:12px; position:sticky; top:0; background:var(--panel); }
+  tbody tr { cursor:pointer; } tbody tr:hover { background:color-mix(in srgb,var(--accent) 8%,transparent); }
+  tbody tr.sel { background:color-mix(in srgb,var(--accent) 14%,transparent); }
+  .tablewrap { overflow:auto; max-height:420px; }
+  .panel, .tile { min-width:0; } .wrap { overflow-x:hidden; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:99px; font-size:12px; font-weight:600; }
+  .pill.unplanned { background:color-mix(in srgb,var(--bad) 16%,transparent); color:var(--bad); }
+  .pill.planned { background:color-mix(in srgb,var(--plan) 22%,transparent); color:var(--plan); }
+  .mono { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:12.5px; }
+  .muted { color:var(--muted); }
+  .mapbox { position:relative; overflow:auto; max-height:540px; border:1px solid var(--line); border-radius:8px; background:var(--missing); }
+  .mapbox canvas { display:block; }
+  #overlay { position:absolute; left:0; top:0; pointer-events:none; }
+  #axis { display:block; width:100%; height:22px; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); margin:10px 0 0; }
+  .legend i { display:inline-block; width:11px; height:11px; border-radius:2px; vertical-align:-1px; margin-right:5px; }
+  #tip { position:fixed; z-index:10; pointer-events:none; background:var(--ink); color:var(--bg); padding:6px 9px; border-radius:6px; font-size:12px; line-height:1.4; display:none; max-width:260px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(340px,1fr)); gap:12px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:12px; cursor:pointer; background:var(--panel); }
+  .card:hover, .card.sel { border-color:var(--sleep); }
+  .card h3 { margin:0; font-size:15px; display:flex; justify-content:space-between; gap:8px; align-items:baseline; }
+  .card .facts { display:grid; grid-template-columns:auto 1fr; gap:2px 12px; font-size:12.5px; margin:8px 0; }
+  .card .facts dt { color:var(--muted); } .card .facts dd { margin:0; font-variant-numeric:tabular-nums; }
+  svg text { fill:var(--muted); font-size:10px; }
+  .note { font-size:13px; color:var(--muted); }
+  .note b { color:var(--ink); }
+  .loading { padding:48px; text-align:center; color:var(--muted); }
+  footer { margin-top:20px; color:var(--muted); font-size:12px; }
+  @media (max-width:640px) { .tile .v { font-size:22px; } .mapbox { max-height:420px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Night shift handover</h1>
+      <div class="sub" id="window">Loading…</div>
+    </div>
+    <span class="ref" id="ref"></span>
+  </header>
+  <div id="app"><div class="loading">Reading the night…</div></div>
+  <footer id="foot"></footer>
+</div>
+<div id="tip"></div>
+
+<script>
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (n, d=0) => Number(n).toLocaleString('en-IN', {minimumFractionDigits:d, maximumFractionDigits:d});
+const hhmm = s => s.slice(11,16), md = s => s.slice(5,10);
+
+let D = {};                 // everything the API gave us
+const ui = { kind:'unplanned', mode:'status', sort:'site', selIncident:null, selSleep:null, hover:null };
+
+async function get(path) { const r = await fetch(path); if (!r.ok) throw new Error(path + ' -> ' + r.status); return r.json(); }
+
+async function boot() {
+  try {
+    const [sum, inc, sl, grid] = await Promise.all([get('/api/summary'), get('/api/incidents'), get('/api/sleeping'), get('/api/grid')]);
+    D = { sum, inc: inc.incidents, sl, grid, S: sum.summary, T: sum.time };
+    $('#ref').textContent = 'handover_ref ' + sum.handover_ref;
+    $('#window').textContent = `${D.T.start_ist} → ${D.T.end_ist} IST · ${D.T.n_intervals} intervals · ${D.S.cells_total} cells · times shown in IST (UTC+5:30)`;
+    render();
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { drawMap(); drawChart(); drawSparks(); });
+  } catch (e) {
+    $('#app').innerHTML = `<div class="loading">Could not load data: ${esc(e.message)}. Is the server running?</div>`;
+  }
+}
+
+function render() {
+  const S = D.S, st = D.sum.pipeline.stats, big = S.largest_unplanned_incident;
+  const vend = Object.entries(S.traffic_gb_by_vendor).map(([k,v]) => `${k} ${fmt(v/1000,1)} TB`).join(' · ');
+  $('#app').innerHTML = `
+  <section class="tiles">
+    <div class="tile"><div class="k">Traffic carried (48 h)</div><div class="v">${fmt(S.total_traffic_gb/1000,2)} TB</div><div class="d">${fmt(S.total_traffic_gb,2)} GB · ${vend}</div></div>
+    <div class="tile bad"><div class="k">Unplanned incidents</div><div class="v">${S.incidents_unplanned}</div><div class="d">${S.incidents_planned} more were planned maintenance</div></div>
+    <div class="tile"><div class="k">Largest unplanned</div><div class="v">${big ? esc(big.site) : '–'}</div><div class="d">${big ? `${big.cells_affected} cells · ${big.duration_min} min · ${esc(big.start_ist.slice(5))} IST` : ''}</div></div>
+    <div class="tile sleep"><div class="k">Sleeping cells</div><div class="v">${S.sleeping_cells}</div><div class="d">available, but carrying nothing</div></div>
+    <div class="tile"><div class="k">Average PRB utilisation</div><div class="v">${fmt(S.avg_prb_pct,2)}%</div><div class="d">CHARLIE rescaled ×100 (dictionary was wrong)</div></div>
+    <div class="tile"><div class="k">Data cleaned</div><div class="v">${fmt(st.duplicates_removed)}</div><div class="d">duplicates dropped · ${st.restarts} counter restarts · ${fmt(st.prb_empty)} empty PRB</div></div>
+  </section>
+
+  <section class="panel">
+    <h2>Network over time</h2>
+    <p class="hint">Traffic per 5 minutes (blue) and number of cells reporting zero availability (red bars). Maintenance nights stand out.</p>
+    <svg id="chart" width="100%" height="150" preserveAspectRatio="none"></svg>
+  </section>
+
+  <section class="panel">
+    <div class="toolbar">
+      <div><h2 style="display:inline">Incidents</h2></div>
+      <div class="seg" id="kindseg">
+        <button data-k="unplanned" aria-pressed="true">Unplanned</button>
+        <button data-k="planned" aria-pressed="false">Planned</button>
+        <button data-k="all" aria-pressed="false">All</button>
+      </div>
+      <span class="muted" id="inccount"></span>
+    </div>
+    <p class="hint">Two or more down intervals in a row on a cell; overlapping cells of one site merge into one incident. Click a row to see it on the map.</p>
+    <div class="tablewrap"><table id="inctable"><thead><tr>
+      <th>ID</th><th>Site</th><th>Cells down</th><th>Vendor</th><th>Start (IST)</th><th>End (IST)</th><th>Minutes</th><th>Type</th></tr></thead><tbody></tbody></table></div>
+    <p class="note" id="winnote" style="margin:10px 0 0"></p>
+  </section>
+
+  <section class="panel">
+    <h2>Every cell, every interval</h2>
+    <p class="hint">One row per cell (${D.S.cells_total}), one column per 5 minutes. Hover for details, click an incident or a sleeping cell to find it here.</p>
+    <div class="toolbar">
+      <div class="seg" id="modeseg"><button data-m="status" aria-pressed="true">Availability</button><button data-m="traffic" aria-pressed="false">Traffic</button></div>
+      <span><label for="sortsel">Order rows by</label>
+        <select id="sortsel"><option value="site">site</option><option value="vendor">vendor</option><option value="cluster">cluster</option></select></span>
+      <span class="muted" id="cellinfo"></span>
+    </div>
+    <canvas id="axis"></canvas>
+    <div class="mapbox" id="mapbox"><canvas id="map"></canvas><canvas id="overlay"></canvas></div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Sleeping cells</h2>
+    <p class="hint">Cells that report themselves available but carried zero traffic at a time when <b>the same cell</b> was busy the day before (≥ 30 minutes in a row).
+      ${D.sl.quiet_cells_ignored} other cells were also silent for 30+ minutes, but they are quiet at that hour every day, so they are not flagged.</p>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <section class="panel">
+    <h2>Data notes</h2>
+    <p class="note"><b>Dictionary correction.</b> The dictionary says <span class="mono">prb_util</span> is a 0–100 percentage for every vendor. CHARLIE cells actually report a 0–1 fraction (max 0.995 against 99.5 for ALPHA and BRAVO). They are multiplied by 100. Without the fix the network average would read <b>${fmt(D.S.avg_prb_pct_if_dictionary_were_trusted,2)}%</b> instead of <b>${fmt(D.S.avg_prb_pct,2)}%</b>.</p>
+    <p class="note">Rows arrive up to 2 h late and some twice: duplicates keep the highest <span class="mono">ingest_seq</span>; traffic is the counter difference in time order (a lower reading means a restart). A missing row is never counted as down. Four cells were decommissioned during the window, so their silence afterwards is expected.</p>
+    <p class="note">Pipeline: ${fmt(D.sum.pipeline.stats.rows_read)} rows in ${D.sum.pipeline.ingest_seconds}s with ${D.sum.pipeline.workers} worker(s) = ${fmt(D.sum.pipeline.ingest_rows_per_sec)} rows/s.</p>
+  </section>`;
+  $('#foot').textContent = 'Generated ' + D.sum.pipeline.source + ' · ' + 'handover_ref ' + D.sum.handover_ref;
+
+  $('#kindseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.kind = b.dataset.k; drawIncidents(); });
+  $('#modeseg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; ui.mode = b.dataset.m; [...$('#modeseg').children].forEach(x => x.setAttribute('aria-pressed', x === b)); drawMap(); drawLegend(); });
+  $('#sortsel').addEventListener('change', e => { ui.sort = e.target.value; layoutRows(); drawMap(); drawOverlay(); });
+
+  drawChart(); drawIncidents(); layoutRows(); setupMap(); drawLegend(); drawCards();
+  addEventListener('resize', () => { drawChart(); setupMap(); });
+}
+
+/* ---------- network chart ---------- */
+function drawChart() {
+  const svg = $('#chart'); if (!svg) return;
+  const W = svg.clientWidth || 900, H = 150, pad = {l:44, r:8, t:18, b:20};
+  const vol = D.S.network_volume_gb, dn = D.S.network_cells_down, n = vol.length;
+  const vmax = Math.max(...vol) * 1.05, dmax = Math.max(...dn, 1);
+  const x = i => pad.l + (W - pad.l - pad.r) * i / (n - 1), y = v => H - pad.b - (H - pad.t - pad.b) * v / vmax;
+  const bw = Math.max(1, (W - pad.l - pad.r) / n);
+  let s = `<path d="M${x(0)},${y(0)} ` + vol.map((v,i) => `L${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ') + ` L${x(n-1)},${y(0)} Z" fill="${css('--accent')}" opacity=".18"/>`;
+  s += `<polyline fill="none" stroke="${css('--accent')}" stroke-width="1.4" points="${vol.map((v,i) => x(i).toFixed(1)+','+y(v).toFixed(1)).join(' ')}"/>`;
+  dn.forEach((c,i) => { if (c) { const h = (H - pad.t - pad.b) * 0.45 * c / dmax; s += `<rect x="${(x(i)-bw/2).toFixed(1)}" y="${(H-pad.b-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" fill="${css('--bad')}" opacity=".85"/>`; } });
+  for (let k = 0; k < 5; k++) { const v = vmax * k / 4; s += `<text x="${pad.l-6}" y="${y(v)+3}" text-anchor="end">${fmt(v,0)}</text><line x1="${pad.l}" x2="${W-pad.r}" y1="${y(v)}" y2="${y(v)}" stroke="${css('--line')}"/>`; }
+  s += `<text x="${pad.l}" y="${pad.t+2}" text-anchor="start" dy="-1" style="font-size:10px">GB per 5 min</text>`;
+  for (let i = 0; i < n; i += 36) { const lab = istLabel(i); if (lab.endsWith(':00') || lab.endsWith(':30')) {} s += `<text x="${x(i)}" y="${H-5}" text-anchor="middle">${lab}</text>`; }
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('preserveAspectRatio', 'none'); svg.innerHTML = s;
+}
+function istLabel(i) {   // label for interval index i, in IST: "07 Dec 05:30" style is too long, use day + hh:mm
+  const ms = (D.T.first_slot + i) * 300 * 1000 + 330 * 60 * 1000;
+  const d = new Date(ms); const p = n => String(n).padStart(2, '0');
+  return `${p(d.getUTCDate())}/${p(d.getUTCMonth()+1)} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+function istFull(i) { const ms = (D.T.first_slot + i) * 300 * 1000 + 330*60*1000, d = new Date(ms), p = n => String(n).padStart(2,'0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth()+1)}-${p(d.getUTCDate())} ${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`; }
+
+/* ---------- incidents ---------- */
+function drawIncidents() {
+  [...$('#kindseg').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.k === ui.kind));
+  const rows = D.inc.filter(i => ui.kind === 'all' || i.kind === ui.kind);
+  $('#inccount').textContent = rows.length + ' shown';
+  $('#inctable tbody').innerHTML = rows.map(i => `
+    <tr data-id="${i.id}" class="${ui.selIncident === i.id ? 'sel' : ''}">
+      <td class="mono">${i.id}</td><td><b>${esc(i.site)}</b></td>
+      <td>${i.cells_affected} of ${i.cells_at_site}</td><td>${esc(i.vendor)}</td>
+      <td>${esc(i.start_ist.slice(5))}</td><td>${esc(i.end_ist.slice(5))}</td><td>${i.duration_min}</td>
+      <td><span class="pill ${i.kind}">${i.kind}</span>${i.ticket ? ` <span class="muted mono">${esc(i.ticket)}</span>` : ''}${i.note ? ` <span class="muted">${esc(i.note)}</span>` : ''}</td></tr>`).join('');
+  $('#inctable tbody').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return; selectIncident(tr.dataset.id); };
+  const wo = D.S.windows_without_incident;
+  $('#winnote').innerHTML = wo.length ? `Approved windows where nothing went down: <span class="mono">${wo.map(esc).join(', ')}</span>.` : '';
+}
+function selectIncident(id) {
+  ui.selIncident = ui.selIncident === id ? null : id; ui.selSleep = null;
+  drawIncidents(); drawOverlay(); drawCards();
+  const inc = D.inc.find(i => i.id === ui.selIncident);
+  if (inc) { const r = Math.min(...inc.cells.map(c => rowOf[c])); scrollMapTo(r, inc.start_slot - D.T.first_slot); $('#map').scrollIntoView({block:'nearest', behavior:'smooth'}); }
+}
+
+/* ---------- map ---------- */
+let order = [], rowOf = {}, geo = {cw:2, rh:2, W:0, H:0};
+function layoutRows() {
+  const cells = D.grid.cells.slice();
+  const key = { site:c => c.site + c.id, vendor:c => c.vendor + c.site + c.id, cluster:c => c.cluster + c.site + c.id }[ui.sort];
+  cells.sort((a,b) => key(a) < key(b) ? -1 : 1);
+  order = cells; rowOf = {}; order.forEach((c,i) => rowOf[c.id] = i);
+}
+function setupMap() {
+  const box = $('#mapbox'); if (!box) return;
+  const n = D.T.n_intervals, avail = Math.max(box.clientWidth, 300);
+  geo.cw = avail / n; geo.rh = 2; geo.W = avail; geo.H = order.length * geo.rh;
+  for (const id of ['map', 'overlay']) { const c = $('#' + id), dpr = window.devicePixelRatio || 1;
+    c.width = Math.round(geo.W * dpr); c.height = Math.round(geo.H * dpr); c.style.width = geo.W + 'px'; c.style.height = geo.H + 'px'; c.getContext('2d').setTransform(dpr,0,0,dpr,0,0); }
+  const ax = $('#axis'), dpr = window.devicePixelRatio || 1; ax.width = Math.round(geo.W * dpr); ax.height = 22 * dpr; ax.style.width = geo.W + 'px'; ax.style.height = '22px';
+  const g = ax.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,geo.W,22); g.fillStyle = css('--muted'); g.font = '10px system-ui'; g.textAlign = 'left';
+  const step = geo.W < 700 ? 144 : 72;
+  for (let i = 0; i < n; i += step) { const x = i * geo.cw; g.fillRect(x, 14, 1, 8); g.fillText(istLabel(i), x + 3, 11); }
+  drawMap(); drawOverlay();
+  const mb = $('#mapbox'); mb.onmousemove = onMove; mb.onmouseleave = () => { $('#tip').style.display = 'none'; };
+  mb.onclick = onClickMap;
+}
+function colours() {
+  return { u:css('--up'), p:css('--partial'), d:css('--bad'), m:css('--plan'), b:css('--warn'), x:css('--decom'), '.':css('--missing'),
+           seq:[css('--zero'), ...[0,1,2,3,4,5,6,7,8].map(k => css('--seq' + k))] };
+}
+function drawMap() {
+  const c = $('#map'); if (!c) return; const g = c.getContext('2d'), col = colours(), n = D.T.n_intervals;
+  g.fillStyle = col['.']; g.fillRect(0, 0, geo.W, geo.H);
+  const src = ui.mode === 'status' ? D.grid.status : D.grid.traffic;
+  order.forEach((cell, r) => {
+    const s = src[cell.id]; let i = 0;
+    while (i < n) {                                   // draw runs of the same symbol as one rectangle
+      const ch = s[i]; let j = i + 1; while (j < n && s[j] === ch) j++;
+      const fill = ui.mode === 'status' ? col[ch] : (ch === '.' ? col['.'] : col.seq[+ch]);
+      g.fillStyle = fill; g.fillRect(Math.floor(i * geo.cw), r * geo.rh, Math.ceil((j - i) * geo.cw) + (j < n ? 0 : 0), geo.rh);
+      i = j;
+    }
+  });
+}
+function drawLegend() {
+  const col = colours();
+  const sw = (c, t) => `<span><i style="background:${c}"></i>${t}</span>`;
+  $('#legend').innerHTML = ui.mode === 'status'
+    ? sw(col.u,'up') + sw(col.p,'partly up') + sw(col.d,'down · unplanned incident') + sw(col.m,'down · planned window') + sw(col.b,'single down interval (not an incident)') + sw(col['.'],'no row (not an outage)') + sw(col.x,'decommissioned') + `<span><i style="background:transparent;outline:2px solid ${css('--sleep')}"></i>sleeping-cell suspect</span>`
+    : sw(col.seq[0],'no traffic') + [1,3,5,7,9].map(k => sw(col.seq[k], k === 1 ? 'low' : k === 9 ? 'cell’s busy level' : '')).join('') + sw(col['.'],'no row') + `<span><i style="background:transparent;outline:2px solid ${css('--sleep')}"></i>sleeping-cell suspect</span>`;
+}
+function drawOverlay() {
+  const c = $('#overlay'); if (!c) return; const g = c.getContext('2d'); g.clearRect(0, 0, geo.W, geo.H);
+  const first = D.T.first_slot;
+  g.lineWidth = 1.5; g.strokeStyle = css('--sleep');
+  D.sl.suspects.forEach(s => s.runs.forEach(r => { const r0 = rowOf[s.cell]; const x = (r.start_slot - first) * geo.cw, w = (r.end_slot - r.start_slot) * geo.cw;
+      g.strokeRect(x - .5, r0 * geo.rh - 2, w + 1, geo.rh + 4); }));
+  const inc = D.inc.find(i => i.id === ui.selIncident);
+  if (inc) { const x = (inc.start_slot - first) * geo.cw, w = (inc.end_slot - inc.start_slot) * geo.cw;
+    g.fillStyle = 'rgba(42,85,212,.10)'; g.fillRect(x, 0, w, geo.H);
+    g.strokeStyle = css('--accent'); g.lineWidth = 2; inc.cells.forEach(cid => g.strokeRect(x - 1.5, rowOf[cid] * geo.rh - 2, w + 3, geo.rh + 4)); g.strokeStyle = css('--sleep'); }
+  const sel = D.sl.suspects.find(s => s.cell === ui.selSleep);
+  if (sel) { const r0 = rowOf[sel.cell]; g.fillStyle = 'rgba(180,48,143,.12)'; g.fillRect(0, r0 * geo.rh - 3, geo.W, geo.rh + 6);
+    g.strokeStyle = css('--sleep'); g.lineWidth = 2; sel.runs.forEach(r => g.strokeRect((r.start_slot-first)*geo.cw-1.5, r0*geo.rh-3, (r.end_slot-r.start_slot)*geo.cw+3, geo.rh+6)); }
+  if (ui.hover) { g.fillStyle = 'rgba(128,128,128,.35)'; g.fillRect(0, ui.hover.row * geo.rh, geo.W, geo.rh); }
+}
+function scrollMapTo(row, col) { const box = $('#mapbox'); box.scrollTo({ top: Math.max(0, row * geo.rh - box.clientHeight / 2), left: 0, behavior: 'smooth' }); }
+const STATUS_TXT = { u:'up', p:'partly up', d:'DOWN (unplanned incident)', m:'down (planned window)', b:'down for one interval (not an incident)', x:'decommissioned', '.':'no row received' };
+function locate(e) {
+  const box = $('#mapbox'), rect = $('#map').getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const row = Math.floor(y / geo.rh), col = Math.floor(x / geo.cw);
+  if (row < 0 || row >= order.length || col < 0 || col >= D.T.n_intervals) return null;
+  return { row, col, cell: order[row] };
+}
+function onMove(e) {
+  const h = locate(e), tip = $('#tip'); if (!h) { tip.style.display = 'none'; return; }
+  ui.hover = h; drawOverlay();
+  const sch = D.grid.status[h.cell.id][h.col], tch = D.grid.traffic[h.cell.id][h.col];
+  const traf = tch === '.' ? '–' : tch === '0' ? 'none' : `level ${tch}/9 of its busy level`;
+  tip.innerHTML = `<b>${esc(h.cell.id)}</b> · ${esc(h.cell.vendor)} · ${esc(h.cell.cluster)} · ${h.cell.band_mhz} MHz<br>${istFull(h.col)} IST<br>${STATUS_TXT[sch]}<br>traffic: ${traf}`;
+  tip.style.display = 'block'; tip.style.left = Math.min(e.clientX + 14, innerWidth - 270) + 'px'; tip.style.top = (e.clientY + 14) + 'px';
+  $('#cellinfo').textContent = `${h.cell.id} · site ${h.cell.site} · ${h.cell.vendor}`;
+}
+function onClickMap(e) {
+  const h = locate(e); if (!h) return;
+  const hit = D.inc.find(i => i.cells.includes(h.cell.id) && h.col + D.T.first_slot >= i.start_slot && h.col + D.T.first_slot < i.end_slot);
+  if (hit) return selectIncident(hit.id);
+  const sl = D.sl.suspects.find(s => s.cell === h.cell.id); if (sl) selectSleep(sl.cell);
+}
+
+/* ---------- sleeping cells ---------- */
+function drawCards() {
+  $('#cards').innerHTML = D.sl.suspects.map(s => {
+    const r = s.runs[0], lastRun = s.runs[s.runs.length - 1];
+    return `<div class="card ${ui.selSleep === s.cell ? 'sel' : ''}" data-c="${s.cell}">
+      <h3><span class="mono">${esc(s.cell)}</span><span class="muted">${esc(s.vendor)} · ${esc(s.cluster)} · ${s.band_mhz} MHz</span></h3>
+      <div class="muted" style="font-size:11px;margin-top:6px"><span style="color:var(--muted)">━</span> day 1 &nbsp; <span style="color:var(--sleep)">━</span> day 2 &nbsp; (GB per 5 min, shaded = silent)</div>
+      <svg class="spark" data-c="${s.cell}" width="100%" height="84"></svg>
+      <dl class="facts">
+        <dt>Silent</dt><dd>${esc(md(r.start_ist))} ${hhmm(r.start_ist)} → ${hhmm(lastRun.end_ist)} IST · ${s.silent_intervals} intervals (${Math.round(s.silent_intervals * 5)} min)</dd>
+        <dt>Reported</dt><dd>${r.reported_available_pct}% available, ${r.avg_rrc_conn} connected users</dd>
+        <dt>Carried</dt><dd>0 GB, but the same hours yesterday carried ${fmt(s.expected_gb,1)} GB</dd>
+      </dl></div>`; }).join('');
+  $('#cards').onclick = e => { const c = e.target.closest('.card'); if (c) selectSleep(c.dataset.c); };
+  drawSparks();
+}
+function drawSparks() {
+  document.querySelectorAll('svg.spark').forEach(svg => {
+    const s = D.sl.suspects.find(x => x.cell === svg.dataset.c); if (!s) return;
+    const W = svg.clientWidth || 320, H = 84, pad = {l:4, r:4, t:6, b:16}, spd = 288;
+    const d1 = s.volume_gb.slice(0, spd), d2 = s.volume_gb.slice(spd, spd * 2);
+    const vmax = Math.max(...s.volume_gb.filter(v => v != null), 0.01);
+    const x = i => pad.l + (W - pad.l - pad.r) * i / (spd - 1), y = v => H - pad.b - (H - pad.t - pad.b) * v / vmax;
+    const line = (arr, col, w) => { let d = '', pen = false; arr.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ',' + y(v).toFixed(1); pen = true; }); return `<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linejoin="round"/>`; };
+    let out = '';
+    s.runs.forEach(r => { const a = r.start_slot - s.slot_offset - spd, b = r.end_slot - s.slot_offset - spd; out += `<rect x="${x(a)}" y="${pad.t}" width="${Math.max(2, x(b) - x(a))}" height="${H - pad.t - pad.b}" fill="${css('--sleep')}" opacity=".14"/>`; });
+    out += line(d1, css('--muted'), 1.2) + line(d2, css('--sleep'), 1.8);
+    for (let h = 0; h < 24; h += 6) { const i = h * 12; out += `<text x="${x(i)}" y="${H - 3}" text-anchor="${h === 0 ? 'start' : 'middle'}">${istLabel(i).slice(6)}</text>`; }
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = out;
+  });
+}
+function selectSleep(id) {
+  ui.selSleep = ui.selSleep === id ? null : id; ui.selIncident = null;
+  drawIncidents(); drawOverlay(); drawCards();
+  if (ui.selSleep) { scrollMapTo(rowOf[id], 0); $('#map').scrollIntoView({block:'nearest', behavior:'smooth'}); }
+}
+
+boot();
+</script>
+</body>
+</html>
