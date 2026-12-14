@@ -1,4 +1,15 @@
-RECEIPT: <paste your receipt here>
+RECEIPT: <DGP1.eyJ2IjoxLCJyIjoiMjMyMTI3IiwibiI6IkxlYW4gV2FsdGVyIFBlcmVpcmEiLCJzIjoxNzk3MjI3MjQ2Mjc2LCJhIjp7ImExIjoiMjczLDM5NyIsImEyIjoiNjcsMzMzLjk4IiwiYTMiOiIyNCIsImE0IjoiNDIuMDYiLCJhNSI6Ik1IMTAxNy0yLCBNSDExNzctMSwgTUgxNTAwLTEsIE1INDgwOC0yLCBNSDg5ODQtMywgTUg5OTY5LTEiLCJhNiI6IjY3LDM0MS4zMTY5ODAgR0IiLCJhNyI6IjIxIn0sInQiOnsiYTEiOlsxOTU1MzI5LDM1MzkzOTVdLCJhMiI6WzE5NjU2MzUsMzU1MTg5NF0sImEzIjpbMTk3MzgzNywxOTczODM3XSwiYTQiOlsxOTgxOTk5LDE5ODE5OTldLCJhNSI6WzE5OTE5NjEsMTk5MTk2MV0sImE2IjpbNjkzNjYwMiw2OTM2NjAyXSwiYTciOls2OTUxNjYyLDY5NTE2NjJdfSwiY3IiOjY1MTk4NTksImciOjY5NjY3ODR9.181di62
+
+# Night Shift Handover
+
+## Submitted Answers
+- **A1 (Clean readings):** 273,397
+- **A2 (Total traffic, GB):** 67,333.98
+- **A3 (Unplanned incidents):** 24
+- **A4 (Mean PRB, %):** 42.06
+- **A5 (Sleeping cells):** MH1017-2, MH1177-1, MH1500-1, MH4808-2, MH8984-3, MH9969-1
+- **A6 (Total traffic after the change, GB):** 67,341.316980 GB
+- **A7 (Unplanned incidents after the change):** 21>
 
 
 
